@@ -87,6 +87,14 @@ booker-wise productivity, daily trend, saare bookers ki detail table aur area de
 | Report Card | Sab | Apna |
 | Comparison | Team / booker | Apna mahina vs mahina |
 
+## Premium features
+
+- **Fingerprint / face login**: Settings > Security. Login screen par "Sign in with fingerprint".
+- **Theme colour**: Navy, Emerald, Maroon ya apna (Custom) — Settings > Theme colour.
+- **Reminders** (phone notifications, internet ke baghair): employee 8:50 check in, 6:00 PM daily form; admin 7:00 PM team target alert. Friday off. Settings > Reminders se time badlein.
+- **Salary & Incentives**: basic salary, absent / half day katauti (basic ÷ working days), incentive levels (100% / 110% / 120%), bonus aur deduction, PDF salary slip.
+- **PDF reports**: Reports > Share PDF / Save PDF — company logo ke sath (Settings > Company).
+
 ## Files
 
 - `web/index.html` — poori app (fonts andar hain, internet ke baghair chalti hai).

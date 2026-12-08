@@ -14,6 +14,10 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.hardware.biometrics.BiometricPrompt;
+import android.hardware.biometrics.BiometricManager;
+import java.util.concurrent.Executor;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -52,6 +56,7 @@ public class MainActivity extends Activity {
     static final String ASSET_URL = "file:///android_asset/index.html";
     private static final int PICK_PHOTO = 7;
     private static final int REQ_LOCATION = 21;
+    private static final int REQ_NOTIFY = 22;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -230,6 +235,81 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkUpdate() { checkForUpdate(); }
+
+        // ---- Fingerprint / face ----
+        @JavascriptInterface
+        public boolean canBiometric() { return biometricAvailable(); }
+
+        @JavascriptInterface
+        public void biometric(final String subtitle) { runOnUiThread(new Runnable() { public void run() { showBiometric(subtitle); } }); }
+
+        // ---- Reminders ----
+        @JavascriptInterface
+        public void setReminders(String json) {
+            prefs.edit().putString("reminders", json == null ? "[]" : json).apply();
+            ReminderReceiver.scheduleAll(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setFlag(String key, String value) { prefs.edit().putString("flag_" + key, value).apply(); }
+
+        @JavascriptInterface
+        public boolean notifyAllowed() {
+            if (Build.VERSION.SDK_INT < 33) return true;
+            return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestNotify() {
+            if (Build.VERSION.SDK_INT >= 33) runOnUiThread(new Runnable() { public void run() {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+            } });
+        }
+
+        @JavascriptInterface
+        public void testNotify() { ReminderReceiver.post(MainActivity.this, 9, "FB ERP", "Reminders are working."); }
+
+        // ---- Files (PDF) ----
+        @JavascriptInterface
+        public void shareBinary(final String base64, final String name, final String mime) {
+            new Thread(new Runnable() { public void run() {
+                try {
+                    File dir = new File(getCacheDir(), "share");
+                    dir.mkdirs();
+                    File f = new File(dir, (name == null ? "file" : name).replaceAll("[^A-Za-z0-9._-]", "_"));
+                    FileOutputStream fo = new FileOutputStream(f);
+                    fo.write(Base64.decode(base64, Base64.DEFAULT));
+                    fo.close();
+                    final Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    runOnUiThread(new Runnable() { public void run() {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType(mime == null ? "application/pdf" : mime);
+                        i.putExtra(Intent.EXTRA_STREAM, uri);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        try { startActivity(Intent.createChooser(i, "Share")); } catch (Exception ignored) { }
+                    } });
+                } catch (Exception e) { toast("Could not share the file"); }
+            } }).start();
+        }
+
+        /** Saves into Downloads/FB ERP (Android 10+); older phones get the share sheet. */
+        @JavascriptInterface
+        public void saveFile(final String base64, final String name, final String mime) {
+            if (Build.VERSION.SDK_INT < 29) { shareBinary(base64, name, mime); return; }
+            new Thread(new Runnable() { public void run() {
+                try {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, (name == null ? "file" : name).replaceAll("[^A-Za-z0-9._-]", "_"));
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime == null ? "application/pdf" : mime);
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/FB ERP");
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    OutputStream os = getContentResolver().openOutputStream(uri);
+                    os.write(Base64.decode(base64, Base64.DEFAULT));
+                    os.close();
+                    toast("Saved to Downloads / FB ERP");
+                } catch (Exception e) { toast("Could not save the file"); }
+            } }).start();
+        }
 
         @JavascriptInterface
         public void requestLocation() { runOnUiThread(new Runnable() { public void run() { quickFix = false; startLocation(); } }); }
@@ -491,6 +571,51 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show(); } });
     }
 
+    // ---------------------------------------------------------------- Biometric
+
+    boolean biometricAvailable() {
+        if (Build.VERSION.SDK_INT < 28) return false;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                BiometricManager bm = getSystemService(BiometricManager.class);
+                return bm != null && bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                BiometricManager bm = getSystemService(BiometricManager.class);
+                return bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+            }
+            return getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+        } catch (Exception e) { return false; }
+    }
+
+    void sendBio(boolean ok, String msg) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("ok", ok);
+            o.put("msg", msg == null ? "" : msg);
+            final String js = "window.erpBio&&window.erpBio(" + o.toString() + ")";
+            runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
+        } catch (Exception ignored) { }
+    }
+
+    void showBiometric(String subtitle) {
+        if (!biometricAvailable()) { sendBio(false, "Fingerprint or face unlock is not set up on this phone."); return; }
+        try {
+            Executor ex = getMainExecutor();
+            BiometricPrompt.Builder b = new BiometricPrompt.Builder(this)
+                    .setTitle("FB ERP")
+                    .setSubtitle(subtitle == null ? "Confirm it's you" : subtitle)
+                    .setNegativeButton("Use login code", ex, new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface d, int w) { sendBio(false, "cancel"); }
+                    });
+            if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+            b.build().authenticate(new CancellationSignal(), ex, new BiometricPrompt.AuthenticationCallback() {
+                @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { sendBio(true, ""); }
+                @Override public void onAuthenticationError(int code, CharSequence msg) { sendBio(false, code == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED || code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED ? "cancel" : String.valueOf(msg)); }
+            });
+        } catch (Exception e) { sendBio(false, "Fingerprint is not available."); }
+    }
+
     // ---------------------------------------------------------------- GPS
 
     boolean hasLocationPermission() {
@@ -578,6 +703,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_NOTIFY) {
+            final boolean ok = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            web.evaluateJavascript("window.erpNotify&&window.erpNotify(" + ok + ")", null);
+            return;
+        }
         if (requestCode != REQ_LOCATION) return;
         if (hasLocationPermission()) startLocation();
         else if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)

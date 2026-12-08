@@ -9,7 +9,12 @@ profile photo, attendance history. Targets, Reports, Salary waghera "Coming soon
 
 Phone par link kholein, file download hogi, "Install" dabayein.
 
-## App update
+## App update (instant)
+
+Zyada tar changes app ke andar **foran** lag jate hain: "Update now" dabayein, app 2–3 second mein naye version par refresh ho jati hai — dobara install nahi.
+Sirf jab Android ka code badle (`ERP/android/native.txt` ka number barhe) tab aik dafa APK install hoti hai.
+
+### Purana tareeqa
 
 App khulte hi GitHub check karti hai. Naya version ho to Dashboard par **"Update available"** aata hai —
 **Update now** dabayein, APK app ke andar download hogi aur install screen khul jayegi. Data waisa hi rehta hai.
@@ -23,8 +28,7 @@ Settings > App update se khud bhi check kar sakte hain. Pehli dafa phone "Allow 
 ## Rules
 
 - Subah 9:15 ke baad check in = Half Day (admin Settings se time badal sakta hai).
-- GPS: check in / check out sirf office ke 100 meter ke andar. Admin Settings > Office location mein office ki jagah save kare.
-- Fake GPS apps pakdi jati hain.
+- Check in / check out mein location (GPS) nahi lagti.
 - Friday chutti hai (attendance aur targets dono), us din Absent nahi lagta.
 - Saara data isi phone mein save hota hai.
 

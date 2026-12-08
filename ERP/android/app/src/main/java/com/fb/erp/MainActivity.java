@@ -5,6 +5,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ContentValues;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
@@ -47,6 +48,8 @@ public class MainActivity extends Activity {
     static final String BASE = "https://github.com/hassan4500678-ux/F-B/releases/download/erp-latest/";
     static final String VERSION_URL = BASE + "version.json";
     static final String APK_URL = BASE + "FB-ERP.apk";
+    static final String WEB_URL = BASE + "FB-ERP-web.html";
+    static final String ASSET_URL = "file:///android_asset/index.html";
     private static final int PICK_PHOTO = 7;
     private static final int REQ_LOCATION = 21;
 
@@ -54,6 +57,10 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
 
     private int latestCode = 0;
+    private int latestWeb = 0;
+    private String updateKind = "";
+    private SharedPreferences prefs;
+    private long lastCheck = 0;
     private String latestName = "";
     private int downloadedCode = 0;
     private volatile boolean downloading = false;
@@ -133,8 +140,72 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/index.html");
+        prefs = getSharedPreferences("fb_erp", MODE_PRIVATE);
+        loadApp();
+    }
+
+    // ---------------------------------------------------------------- Instant web updates
+
+    /** Web build number shipped inside this APK (assets/webver.txt). */
+    int bundledWeb() {
+        try { return Integer.parseInt(new String(readAll(getAssets().open("webver.txt")), "UTF-8").trim()); } catch (Exception e) { return 0; }
+    }
+
+    File webFile() { return new File(new File(getFilesDir(), "web"), "index.html"); }
+
+    /** Newest web version available on this phone (downloaded update or the bundled one). */
+    int currentWeb() {
+        int d = prefs.getInt("web", 0);
+        return (d > bundledWeb() && webFile().exists()) ? d : bundledWeb();
+    }
+
+    /** Loads the newest page. Same base URL as before, so saved data (localStorage) stays the same. */
+    void loadApp() {
+        File f = webFile();
+        if (prefs.getInt("web", 0) > bundledWeb() && f.exists()) {
+            try {
+                String html = new String(readAll(new java.io.FileInputStream(f)), "UTF-8");
+                if (html.contains("FBERP-WEB")) {
+                    web.loadDataWithBaseURL(ASSET_URL, html, "text/html", "UTF-8", null);
+                    return;
+                }
+            } catch (Exception ignored) { }
+        }
+        web.loadUrl(ASSET_URL);
+    }
+
+    /** Downloads the new page and reloads: no reinstall needed. */
+    void applyWebUpdate() {
+        downloading = true;
+        push("applying", 0);
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    HttpURLConnection c = open(WEB_URL + "?t=" + System.currentTimeMillis());
+                    if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+                    byte[] data = readAll(c.getInputStream());
+                    c.disconnect();
+                    String html = new String(data, "UTF-8");
+                    if (data.length < 50000 || !html.contains("FBERP-WEB")) throw new Exception("bad file");
+                    File dir = webFile().getParentFile();
+                    dir.mkdirs();
+                    File tmp = new File(dir, "index.tmp");
+                    FileOutputStream fo = new FileOutputStream(tmp);
+                    fo.write(data);
+                    fo.getFD().sync();
+                    fo.close();
+                    File out = webFile();
+                    if (out.exists()) out.delete();
+                    if (!tmp.renameTo(out)) throw new Exception("rename");
+                    prefs.edit().putInt("web", latestWeb).putBoolean("justUpdated", true).commit();
+                    downloading = false;
+                    runOnUiThread(new Runnable() { public void run() { loadApp(); } });
+                } catch (Exception e) {
+                    downloading = false;
+                    push("failed", 0);
+                }
+            }
+        }).start();
     }
 
     /** Called from the page as window.ErpApp. */
@@ -143,7 +214,12 @@ public class MainActivity extends Activity {
         public String info() {
             try {
                 JSONObject o = new JSONObject();
-                o.put("versionName", versionName());
+                o.put("versionName", versionName() + " · build " + currentWeb());
+                boolean ju = prefs.getBoolean("justUpdated", false);
+                if (ju) prefs.edit().putBoolean("justUpdated", false).apply();
+                o.put("justUpdated", ju);
+                o.put("web", currentWeb());
+                o.put("native", BuildConfig.NATIVE);
                 o.put("versionCode", versionCode());
                 o.put("play", isPlay());
                 return o.toString();
@@ -267,6 +343,7 @@ public class MainActivity extends Activity {
             o.put("status", status);
             o.put("pct", pct);
             o.put("latestName", latestName);
+            o.put("kind", updateKind);
             final String js = "window.erpUpdate&&window.erpUpdate(" + o.toString() + ")";
             runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
         } catch (Exception ignored) { }
@@ -292,7 +369,6 @@ public class MainActivity extends Activity {
     }
 
     void checkForUpdate() {
-        if (isPlay()) { push("none", 0); return; }
         new Thread(new Runnable() {
             public void run() {
                 try {
@@ -302,7 +378,19 @@ public class MainActivity extends Activity {
                     c.disconnect();
                     latestCode = o.optInt("versionCode", 0);
                     latestName = o.optString("versionName", "");
-                    push(latestCode > versionCode() ? "available" : "none", 0);
+                    latestWeb = o.optInt("web", 0);
+                    int nativeNeeded = o.optInt("native", 0);
+                    lastCheck = System.currentTimeMillis();
+                    if (nativeNeeded > BuildConfig.NATIVE && latestCode > versionCode()) {
+                        updateKind = "apk";
+                        push("available", 0);
+                    } else if (latestWeb > currentWeb()) {
+                        updateKind = "web";
+                        push("available", 0);
+                    } else {
+                        updateKind = "";
+                        push("none", 0);
+                    }
                 } catch (Exception e) {
                     push("error", 0);
                 }
@@ -317,6 +405,8 @@ public class MainActivity extends Activity {
     }
 
     void startUpdate() {
+        if (downloading) return;
+        if ("web".equals(updateKind)) { applyWebUpdate(); return; }
         if (isPlay()) {
             // Play build: updates come from Google Play only.
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName()))); }
@@ -536,6 +626,9 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        // Re-check for updates when the app comes back after 30 minutes.
+        if (prefs != null && lastCheck > 0 && System.currentTimeMillis() - lastCheck > 30 * 60 * 1000L)
+            web.evaluateJavascript("window.erpResume&&window.erpResume()", null);
         if (waitingForPermission && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) {
             waitingForPermission = false;
             startUpdate();

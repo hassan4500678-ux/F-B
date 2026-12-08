@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!--FBERP-WEB-->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1F3A">
 <title>FB ERP</title>
@@ -295,6 +296,41 @@ body.dark .map{background:#16233A}
 .rpt .blk{padding:12px 16px;border-bottom:1px solid var(--line2)}.rpt .blk:last-child{border-bottom:none}
 .rpt .kv{display:flex;justify-content:space-between;gap:10px;color:var(--muted);padding:2px 0}.rpt .kv b{color:var(--text);font-weight:600;text-align:right}
 .foot-note{text-align:center;font-size:11.5px;color:var(--faint);margin-top:6px}
+/* ===== Corporate theme v2 ===== */
+:root{--navy:#0A2540;--navy2:#0F3460;--navy3:#1B4B8F;--bg:#F5F7FB;--surface:#FFFFFF;--surface2:#F8FAFC;--line:#E3E8EF;--line2:#EEF2F6;
+ --text:#0A2540;--text2:#3C4A5C;--muted:#64748B;--faint:#94A3B8;--pri:#2F5BEA;--pri-soft:#EEF2FF;
+ --ok:#0E9F6E;--ok-soft:#ECFDF5;--bad:#E02424;--bad-soft:#FDF2F2;--warn:#B7791F;--warn-soft:#FEF7E6;
+ --sh1:0 1px 2px rgba(10,37,64,.04),0 2px 6px rgba(10,37,64,.04);--sh2:0 14px 32px rgba(10,37,64,.14);--r:14px}
+body.dark{--navy:#0A2540;--bg:#07111F;--surface:#0E1A2B;--surface2:#0B1625;--line:#1C2A3E;--line2:#152236;--text:#E8EEF6;--text2:#C3CEDC;--muted:#8B9AB0;--faint:#5E6E84;--pri:#6E8BFF;--pri-soft:rgba(110,139,255,.12)}
+body{letter-spacing:-.005em}
+#app{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.bar{background:var(--surface);border-bottom:1px solid var(--line);padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:12px}
+.bar .t b{font-size:17px;font-weight:700;letter-spacing:-.015em}
+.ib{border-radius:12px;border-color:var(--line);background:var(--surface2)}
+.brandmark{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#2F5BEA,#0A2540);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none;letter-spacing:.02em}
+.wrap{padding-top:14px;gap:16px}
+.card,.kpi,.mod{border-radius:var(--r);border-color:var(--line);box-shadow:var(--sh1)}
+.card-h{padding:15px 16px}.card-h h3{font-size:14.5px;font-weight:650;letter-spacing:-.01em}
+.idc{border-radius:18px;background:linear-gradient(135deg,#0A2540 0%,#0F3460 55%,#1B4B8F 100%);box-shadow:0 16px 36px rgba(10,37,64,.25)}
+.idc::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#2F5BEA,#22C3EE,#0E9F6E);border-radius:18px 18px 0 0}
+.kpi{padding:15px}.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.03em}.kpi .ic{border-radius:10px;width:32px;height:32px}
+.btn{border-radius:12px;height:46px;padding:0 16px;font-weight:650;letter-spacing:-.005em}
+.btn.sm{height:auto;padding:8px 13px}
+.btn.ok{background:linear-gradient(180deg,#12B07E,#0E9F6E)}
+.btn.blue{background:linear-gradient(180deg,#3C68F0,#2F5BEA)}
+.tag{border-radius:7px;font-weight:650}
+.sec-t h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.upd{border-radius:var(--r)}
+#drawer{background:linear-gradient(180deg,#0A2540,#0C2C4E)}
+.mark{background:linear-gradient(135deg,#2F5BEA,#1B4B8F)}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom));border-radius:12px;background:#0A2540}
+.login .hd{background:linear-gradient(160deg,#0A2540,#0F3460 60%,#1B4B8F)}
+/* bottom navigation */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(10,37,64,.06);padding-bottom:env(safe-area-inset-bottom)}
+.bnav .in{display:flex;max-width:560px;margin:0 auto}
+.bnav button{flex:1;border:none;background:none;padding:7px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:650;color:var(--faint);cursor:pointer}
+.bnav .ic{width:48px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .2s}
+.bnav button.on{color:var(--pri)}.bnav button.on .ic{background:var(--pri-soft)}
 </style>
 </head>
 <body>
@@ -344,10 +380,11 @@ let appInfo=null;try{appInfo=NATIVE?JSON.parse(NATIVE.info()):null}catch(e){}
 let upd={status:'idle'};
 window.erpUpdate=function(s){upd=Object.assign({},upd,s||{});paintUpdate()};
 function checkUpdate(){if(!NATIVE)return;upd={status:'checking'};paintUpdate();try{NATIVE.checkUpdate()}catch(e){upd={status:'error'};paintUpdate()}}
-function installUpdate(){if(!NATIVE)return;upd.status='downloading';upd.pct=0;paintUpdate();try{NATIVE.installUpdate()}catch(e){upd={status:'error'};paintUpdate()}}
+function installUpdate(){if(!NATIVE)return;upd.status=upd.kind==='web'?'applying':'downloading';upd.pct=0;paintUpdate();try{NATIVE.installUpdate()}catch(e){upd={status:'error'};paintUpdate()}}
 function updBanner(){
   const u=upd,v=esc(u.latestName||'');
-  if(u.status==='available')return `<div class="upd"><span class="ui">${I('dl',19,'#fff',2)}</span><div class="ut"><b>Update available</b><span>Version ${v} is ready to install</span></div><button class="btn blue sm" onclick="installUpdate()">Update now</button></div>`;
+  if(u.status==='available')return `<div class="upd"><span class="ui">${I('dl',19,'#fff',2)}</span><div class="ut"><b>Update available</b><span>${u.kind==='web'?'New version ready · installs instantly':'New app version '+v+' · one-time install'}</span></div><button class="btn blue sm" onclick="installUpdate()">Update now</button></div>`;
+  if(u.status==='applying')return `<div class="upd"><span class="ui">${I('refresh',19,'#fff',2)}</span><div class="ut"><b>Updating…</b><span>The app will refresh in a moment</span></div></div>`;
   if(u.status==='downloading')return `<div class="upd"><span class="ui">${I('dl',19,'#fff',2)}</span><div class="ut"><b>Downloading update… <span class="num">${u.pct||0}%</span></b><div class="prog"><i style="width:${u.pct||0}%"></i></div></div></div>`;
   if(u.status==='permission')return `<div class="upd"><span class="ui">${I('lock',19,'#fff',2)}</span><div class="ut"><b>Allow app updates</b><span>Turn on “Allow from this source” for FB ERP, then come back.</span></div><button class="btn blue sm" onclick="installUpdate()">Retry</button></div>`;
   if(u.status==='ready')return `<div class="upd"><span class="ui">${I('check',19,'#fff',2.4)}</span><div class="ut"><b>Ready to install</b><span>Tap Install on the next screen. Your data stays safe.</span></div><button class="btn blue sm" onclick="installUpdate()">Install</button></div>`;
@@ -357,12 +394,12 @@ function updBanner(){
 function updBox(){
   if(!NATIVE)return `<div class="card-h"><div><h3>Android app</h3><p>Install FB ERP on your phone</p></div></div><div class="card-b"><a class="btn" href="${APK_URL}" target="_blank" rel="noopener">${I('dl',18,'#fff',2)}Download APK</a></div>`;
   const u=upd,cur=esc(appInfo?appInfo.versionName:'');
-  if(appInfo&&appInfo.play)return `<div class="card-h"><div><h3>App update</h3><p>Installed version ${cur}</p></div></div><div class="card-b"><p class="muted" style="font-size:13px;margin-bottom:12px">This app updates automatically from Google Play.</p><button class="btn out" onclick="installUpdate()">${I('dl',18)}Open in Play Store</button></div>`;
+  if(false)return `<div class="card-h"><div><h3>App update</h3><p>Installed version ${cur}</p></div></div><div class="card-b"><p class="muted" style="font-size:13px;margin-bottom:12px">This app updates automatically from Google Play.</p><button class="btn out" onclick="installUpdate()">${I('dl',18)}Open in Play Store</button></div>`;
   let line='',btn=`<button class="btn out" onclick="checkUpdate()">${I('refresh',18)}Check for updates</button>`;
   if(u.status==='checking'){line='Checking for updates…';btn=`<button class="btn out" disabled>${I('refresh',18)}Checking…</button>`}
   else if(u.status==='none')line='You are on the latest version.';
   else if(u.status==='error')line='Could not check. Please check your internet connection.';
-  else if(['available','downloading','permission','ready','failed'].includes(u.status)){line='';btn=updBanner()}
+  else if(['available','downloading','applying','permission','ready','failed'].includes(u.status)){line='';btn=updBanner()}
   return `<div class="card-h"><div><h3>App update</h3><p>Installed version ${cur}</p></div></div><div class="card-b">${line?`<p class="muted" style="font-size:13px;margin-bottom:12px">${line}</p>`:''}${btn}</div>`;
 }
 function paintUpdate(){const b=$('#updBanner');if(b)b.innerHTML=updBanner();const x=$('#updBox');if(x)x.innerHTML=updBox()}
@@ -533,7 +570,7 @@ function donut(segs,center,sub){
   const list=segs.map(s=>`<div><i style="background:${s.color}"></i>${s.label}<b class="num">${s.value}</b><em class="num">${tot?Math.round(s.value*100/tot)+'%':'—'}</em></div>`).join('');
   return `<div class="donut-wrap">${svg}<div class="dl">${list}</div></div>`;
 }
-const C={ok:'#10B981',warn:'#F59E0B',bad:'#EF4444',pri:'#2563EB',navy:'#1E3A8A'};
+const C={ok:'#0E9F6E',warn:'#E3A008',bad:'#E02424',pri:'#2F5BEA',navy:'#0A2540'};
 
 /* ============ Modal / drawer ============ */
 function openModal(h){$('#mbox').innerHTML='<div class="grab"></div>'+h;$('#modal').classList.add('show')}
@@ -578,8 +615,11 @@ function login(){
 function logout(){closeDrawer();setSession(null);tYm=null;tEmp='all';aYm=null;aEmp='all';rcYm=null;rcEmp='';lbYm=null;hmYm=null;hmEmp='all';cmpA=null;cmpB=null;cmpEmp='all';rpDate=null;rpYm=null;rpEmp='all';ntEmp='';ntYm=null;histFilter='all';render()}
 
 /* ============ Shell ============ */
+const TABS=()=>isAdmin()?[['dash','Home','grid'],['targets','Targets','target'],['analytics','Analytics','trend'],['reports','Reports','report']]:[['dash','Home','grid'],['targets','Targets','target'],['dform','Daily Form','form'],['leaderboard','Ranking','trophy']];
+function bnav(){const t=TABS();return `<nav class="bnav"><div class="in">${t.map(x=>`<button class="${view===x[0]?'on':''}" onclick="go('${x[0]}')"><span class="ic">${I(x[2],20,'currentColor',view===x[0]?2.1:1.8)}</span>${x[1]}</button>`).join('')}<button onclick="openDrawer()"><span class="ic">${I('menu',20)}</span>More</button></div></nav>`}
 function bar(title,sub,back){
-  return `<div class="bar" id="bar">${back?`<button class="ib" onclick="go('dash')" aria-label="Back">${I('back',20)}</button>`:`<button class="ib" onclick="openDrawer()" aria-label="Menu">${I('menu',20)}</button>`}<div class="t"><b>${title}</b><span>${sub}</span></div><div onclick="go('profile')" style="cursor:pointer">${avatar(me(),38,{})}</div></div>`;
+  const isTab=TABS().some(x=>x[0]===view);if(isTab)back=false;
+  return `<div class="bar" id="bar">${back?`<button class="ib" onclick="go('dash')" aria-label="Back">${I('back',20)}</button>`:`<div class="brandmark" onclick="go('dash')">FB</div>`}<div class="t"><b>${title}</b><span>${sub}</span></div><div onclick="go('profile')" style="cursor:pointer">${avatar(me(),38,{})}</div></div>`;
 }
 const dateLine=()=>new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long'});
 function idCard(u){
@@ -600,8 +640,8 @@ function render(){
   const app=$('#app');
   if(!session||!me()){if(session)setSession(null);app.innerHTML=loginView();return}
   const fn={dash:isAdmin()?adminDash:empDash,profile:profileView,settings:settingsView,history:historyView,add:isAdmin()?addView:empDash,edit:isAdmin()?addView:empDash,badges:isAdmin()?badgesView:empDash,targets:targetsView,newtarget:isAdmin()?newTargetView:targetsView,dform:isAdmin()?adminDash:dformView,analytics:isAdmin()?analyticsView:empDash,predict:isAdmin()?predictView:empDash,heatmap:heatmapView,leaderboard:leaderView,compare:compareView,reports:reportsView,reportcard:reportCardView}[view]||(isAdmin()?adminDash:empDash);
-  try{app.innerHTML=fn()}catch(err){logErr('render '+view+': '+(err&&err.message));view='dash';
-    try{app.innerHTML=(isAdmin()?adminDash:empDash)()}catch(e2){app.innerHTML=`<div class="wrap" style="padding-top:40px"><div class="card"><div class="empty">${I('alert',32)}This screen could not open.<div style="margin-top:14px"><button class="btn sm" onclick="logout()">Sign in again</button></div></div></div></div>`;return}}
+  try{app.innerHTML=fn()+bnav()}catch(err){logErr('render '+view+': '+(err&&err.message));view='dash';
+    try{app.innerHTML=(isAdmin()?adminDash:empDash)()+bnav()}catch(e2){app.innerHTML=`<div class="wrap" style="padding-top:40px"><div class="card"><div class="empty">${I('alert',32)}This screen could not open.<div style="margin-top:14px"><button class="btn sm" onclick="logout()">Sign in again</button></div></div></div></div>`;return}}
   try{after()}catch(err){logErr('after '+view+': '+(err&&err.message))}
 }
 function loginView(){
@@ -618,7 +658,7 @@ function adminDash(){
   const c=todayCounts(),t=today(),pct=c.total?Math.round((c.p+c.h)*100/c.total):0;
   const rows=c.total?db.employees.map(e=>{const r=(db.att[e.id]||{})[t],s=statusOf(r),a=isLive(e);return `<div class="li tap" onclick="editEmp('${e.id}')">${avatar(e,40,{dot:a?'on':'off'})}<div class="info"><b>${esc(e.name)}</b><span>${esc(e.category)} · ${r&&r.in?'In '+fmtT(r.in):'Not checked in'}</span>${miniBadges(e)}</div><span class="tag ${s}">${LBL[s]}</span><span class="xb">${I('edit',15)}</span></div>`}).join('')
    :`<div class="empty">${I('users',32)}No employees yet.<br>Add your first employee to start tracking attendance.</div>`;
-  const gpsWarn=db.settings.office?'':`<div class="upd" style="background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,transparent)"><span class="ui" style="background:var(--warn)">${I('pin',19,'#fff',2)}</span><div class="ut"><b>Set office location</b><span>GPS check in (100 m) starts after you set it.</span></div><button class="btn sm" onclick="go('settings')">Set</button></div>`;
+  const gpsWarn='';const _unusedGps=`<div class="upd" style="background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,transparent)"><span class="ui" style="background:var(--warn)">${I('pin',19,'#fff',2)}</span><div class="ut"><b>Set office location</b><span>GPS check in (100 m) starts after you set it.</span></div><button class="btn sm" onclick="go('settings')">Set</button></div>`;
   const bk=db.employees.length&&(!db.lastBackup||Date.now()-db.lastBackup>30*864e5)?`<div class="upd"><span class="ui">${I('shield',19,'#fff',2)}</span><div class="ut"><b>Backup recommended</b><span>${db.lastBackup?'Last backup over 30 days ago':'No backup yet'} — keep your data safe.</span></div><button class="btn blue sm" onclick="backupNow()">Backup</button></div>`:'';
   return bar('Dashboard',dateLine())+`<div class="wrap"><div id="updBanner" style="display:contents"></div>${idCard(db.admin)}${gpsWarn}${bk}
   <div class="sec-t"><h2>Today’s overview</h2><span>${pct}% attendance</span></div>
@@ -1206,7 +1246,7 @@ function empDash(){
    ${late?`<div class="upd" style="background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,transparent);margin-bottom:12px;padding:10px 12px"><span class="ui" style="background:var(--warn);width:30px;height:30px">${I('clock',16,'#fff',2)}</span><div class="ut"><b style="font-size:13px">Half day marked</b><span>Checked in ${late>=60?Math.floor(late/60)+'h '+(late%60)+'m':late+' min'} after ${cutLbl()}</span></div></div>`:''}
    <div class="g2"><button class="btn ok" data-att="in" data-dis="${inOff?1:0}" onclick="checkIn()" ${inOff?'disabled':''}>${I('login',18,'#fff',2)}Check in</button><button class="btn danger" data-att="out" data-dis="${outOff?1:0}" onclick="checkOut()" ${outOff?'disabled':''}>${I('logout',18)}Check out</button></div>
    <div class="note">${I('info',14)}Check in after ${cutLbl()} is recorded as a half day.</div>
-   <div class="gpsline">${gps}</div></div></div>
+</div></div>
   <div class="sec-t"><h2>My attendance</h2><span>Since ${fmtD(e.joined)}</span></div>
   <div class="kpis k3">${kpi(st.p,'Present','','present',C.ok,'#10B98117')}${kpi(st.ab,'Absent','','absent',C.bad,'#EF444417')}${kpi(st.h,'Half Days','','half',C.warn,'#F59E0B17')}</div>
   ${dashTargetCard()}
@@ -1219,13 +1259,12 @@ function empDash(){
 }
 async function checkIn(){
   if(busy)return;const e=me(),t=today();db.att[e.id]=db.att[e.id]||{};if(db.att[e.id][t]&&db.att[e.id][t].in)return;
-  setBusy(true,'in');const v=await verifyLocation();setBusy(false);if(!v.ok)return render();
   const now=Date.now(),half=lateMins(now)>0;
-  db.att[e.id][t]={in:now,out:null,half,inLoc:v.loc};save();
+  db.att[e.id][t]={in:now,out:null,half};save();
   toast(half?'Checked in at '+fmtT(now)+' · Half day':'Checked in at '+fmtT(now));render();
 }
 function checkOut(){const e=me(),r=(db.att[e.id]||{})[today()];if(!r||!r.in||r.out||busy)return;
-  confirmBox('Check out now?','You can only check out once per day.',async()=>{setBusy(true,'out');const v=await verifyLocation();setBusy(false);if(!v.ok)return render();r.out=Date.now();r.outLoc=v.loc;save();toast('Checked out · '+LBL[statusOf(r)]);render()})}
+  confirmBox('Check out now?','You can only check out once per day.',()=>{r.out=Date.now();save();toast('Checked out · '+LBL[statusOf(r)]);render()})}
 /* ============ Profile ============ */
 function profileView(){
   const u=me(),shown=pendingPhoto?{...u,photo:pendingPhoto}:u,admin=isAdmin();
@@ -1259,10 +1298,7 @@ function settingsView(){
   return bar('Settings','Preferences & security',true)+`<div class="wrap">
   <div class="card"><div class="card-h"><h3>Appearance</h3></div><div class="srow"><div><b>Dark mode</b><span>Easier on the eyes in low light</span></div><button class="sw ${db.theme==='dark'?'on':''}" aria-label="Dark mode" onclick="db.theme=db.theme==='dark'?'light':'dark';save();render()"></button></div></div>
   <div class="card" id="updBox"></div>
-  ${admin?`<div class="card"><div class="card-h"><div><h3>Office location (GPS)</h3><p>Check in allowed within ${db.settings.radius||100} m</p></div><span style="color:var(--pri)">${I('pin',20)}</span></div><div class="card-b">
-   ${db.settings.office?`<p style="font-size:13px;margin-bottom:12px"><b>Location saved</b><br><span class="muted num">${db.settings.office.lat.toFixed(5)}, ${db.settings.office.lng.toFixed(5)} · accuracy ±${db.settings.office.acc||0} m</span></p>`:'<p class="muted" style="font-size:13px;margin-bottom:12px">Stand inside the office and tap the button below. Employees will only be able to check in and out within 100 m of this point.</p>'}
-   <div class="${db.settings.office?'g2':''}"><button class="btn" id="setLoc" onclick="setOffice()">${I('pin',18,'#fff',2)}${db.settings.office?'Update':'Use my current location'}</button>${db.settings.office?`<button class="btn out" onclick="confirmBox('Remove office location?','Employees will be able to check in from anywhere.',()=>{db.settings.office=null;save();render()})">Remove</button>`:''}</div></div></div>
-  <div class="card"><div class="card-h"><div><h3>Half day rule</h3><p>Check in after this time = Half Day</p></div></div><div class="card-b"><div class="fld"><input id="halfT" type="time" class="inp num" value="${db.settings.halfAfter||'09:15'}"></div><button class="btn out" onclick="saveHalf()">Save time</button></div></div>
+  ${admin?`<div class="card"><div class="card-h"><div><h3>Half day rule</h3><p>Check in after this time = Half Day</p></div></div><div class="card-b"><div class="fld"><input id="halfT" type="time" class="inp num" value="${db.settings.halfAfter||'09:15'}"></div><button class="btn out" onclick="saveHalf()">Save time</button></div></div>
   <div class="card"><div class="card-h"><div><h3>Admin login code</h3><p>Minimum 4 digits</p></div></div><div class="card-b"><div class="fld"><input id="ac" class="inp num" inputmode="numeric" type="password" placeholder="New code"></div><button class="btn out" onclick="chgAdmin()">Update code</button></div></div>
   <div class="card"><div class="card-h"><div><h3>Backup &amp; restore</h3><p>Last backup: ${db.lastBackup?new Date(db.lastBackup).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'never'} · data ${kb()} KB</p></div>${I('shield',20,'var(--pri)')}</div><div class="card-b">
    <p class="muted" style="font-size:12.5px;margin-bottom:12px">Keep a backup on WhatsApp or Google Drive at least once a month. If the phone is lost or the app is removed, restore it here.</p>
@@ -1345,7 +1381,9 @@ function after(){
 setInterval(()=>{const c=$('#clock');if(c){const t=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).split(' ');c.innerHTML=t[0]+'<small>'+(t[1]||'')+'</small>'}const h=$('#hrs');if(h&&session&&!isAdmin()){h.textContent=dur((db.att[session.id]||{})[today()])}},1000);
 try{db=migrate(db)}catch(e){logErr('migrate: '+e.message)}
 render();
-if(NATIVE&&!(appInfo&&appInfo.play))setTimeout(checkUpdate,1200);
+if(appInfo&&appInfo.justUpdated)setTimeout(()=>toast('App updated to the latest version'),600);
+if(NATIVE)setTimeout(checkUpdate,1200);
+window.erpResume=function(){if(NATIVE&&['idle','none','error'].includes(upd.status))checkUpdate()};
 </script>
 </body>
 </html>

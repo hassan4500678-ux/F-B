@@ -404,7 +404,7 @@ function updBox(){
   if(false)return `<div class="card-h"><div><h3>App update</h3><p>Installed version ${cur}</p></div></div><div class="card-b"><p class="muted" style="font-size:13px;margin-bottom:12px">This app updates automatically from Google Play.</p><button class="btn out" onclick="installUpdate()">${I('dl',18)}Open in Play Store</button></div>`;
   let line='',btn=`<button class="btn out" onclick="checkUpdate()">${I('refresh',18)}Check for updates</button>`;
   if(u.status==='checking'){line='Checking for updates…';btn=`<button class="btn out" disabled>${I('refresh',18)}Checking…</button>`}
-  else if(u.status==='none')line='You are on the latest version.';
+  else if(u.status==='none')line='You are on the latest version. New updates install instantly — no reinstall.';
   else if(u.status==='error')line='Could not check. Please check your internet connection.';
   else if(['available','downloading','applying','permission','ready','failed'].includes(u.status)){line='';btn=updBanner()}
   return `<div class="card-h"><div><h3>App update</h3><p>Installed version ${cur}</p></div></div><div class="card-b">${line?`<p class="muted" style="font-size:13px;margin-bottom:12px">${line}</p>`:''}${btn}</div>`;
